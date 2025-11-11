@@ -1,0 +1,26 @@
+{
+  "name": "homeexchange-scraper",
+  "version": "1.0.0",
+  "description": "Automated HomeExchange.com scraper with Google Sheets integration",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node index.js --test",
+    "validate": "node validate-setup.js"
+  },
+  "keywords": [
+    "scraper",
+    "homeexchange",
+    "puppeteer",
+    "google-sheets"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "googleapis": "^128.0.0",
+    "puppeteer": "^24.29.1",
+    "puppeteer-core": "^21.6.1"
+  }
+}
