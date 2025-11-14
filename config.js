@@ -17,7 +17,6 @@ const __dirname = dirname(__filename);
 const requiredVars = [
   'HOMEEXCHANGE_EMAIL',
   'HOMEEXCHANGE_PASSWORD',
-  'BROWSERCLOUD_API_KEY',
   'GOOGLE_SHEET_ID'
 ];
 
@@ -26,6 +25,11 @@ for (const varName of requiredVars) {
     console.error(`Missing required environment variable: ${varName}`);
     process.exit(1);
   }
+}
+
+// Warn if BrowserCloud is not configured
+if (!process.env.BROWSERCLOUD_API_KEY || process.env.BROWSERCLOUD_API_KEY.trim() === '') {
+  console.warn('Warning: BROWSERCLOUD_API_KEY not set. Will use local browser.');
 }
 
 export const config = {

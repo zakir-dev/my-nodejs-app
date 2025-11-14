@@ -87,6 +87,48 @@ class GoogleSheetsManager {
   }
 
   /**
+   * Get search URLs from the "Searches" tab in Google Sheets
+   * @returns {Array<string>} Array of search URLs
+   */
+  async getSearchUrls() {
+    try {
+      const sheetId = config.googleSheets.sheetId;
+      const searchesTabName = 'Searches';
+
+      console.log('Reading search URLs from "Searches" sheet tab...');
+
+      const response = await this.sheets.spreadsheets.values.get({
+        spreadsheetId: sheetId,
+        range: `${searchesTabName}!A:A` // First column contains URLs
+      });
+
+      const values = response.data.values || [];
+      
+      // Skip header row and collect all valid URLs
+      const searchUrls = values
+        .slice(1) // Skip header
+        .map(row => row[0])
+        .filter(url => url && url.trim() && url.startsWith('http'))
+        .map(url => url.trim());
+
+      console.log(`Found ${searchUrls.length} search URLs in "Searches" tab`);
+      
+      if (searchUrls.length > 0) {
+        searchUrls.forEach((url, index) => {
+          console.log(`   ${index + 1}. ${url.substring(0, 80)}${url.length > 80 ? '...' : ''}`);
+        });
+      }
+
+      return searchUrls;
+    } catch (error) {
+      console.error('Error getting search URLs from sheet:', error.message);
+      console.error('Make sure you have a "Searches" tab in your Google Sheet');
+      console.error('The first column should contain search URLs (with header in row 1)');
+      return []; // Return empty array on error
+    }
+  }
+
+  /**
    * Get all existing listings from the sheet to avoid duplicates
    * @returns {Set<string>} Set of listing URLs
    */

@@ -660,9 +660,54 @@ class HomeExchangeScraper {
   }
 
   /**
+   * Scrape custom search URLs (used by cron job)
+   * @param {Array<string>} searchUrls - Array of search URLs to scrape
+   * @param {boolean} syncToSheet - If true, adds listings to sheet after each page
+   * @returns {Array} Combined array of all listings
+   */
+  async scrapeSearchUrls(searchUrls, syncToSheet = false) {
+    if (!this.isLoggedIn) {
+        // try to login first
+        await this.login();
+    }
+
+    const allListings = [];
+
+    console.log(` Scraping ${searchUrls.length} search URL(s) from Google Sheets...`);
+
+    // Define callback for async sheet updates if enabled
+    const onPageScraped = syncToSheet && this.sheetsManager 
+      ? async (pageListings, pageNumber) => {
+          console.log(`   → Adding page ${pageNumber} listings to sheet...`);
+          const addedCount = await this.sheetsManager.addNewListings(pageListings);
+          console.log(`   ✓ Added ${addedCount} new listings to sheet`);
+        }
+      : null;
+
+    for (let i = 0; i < searchUrls.length; i++) {
+      const url = searchUrls[i];
+      try {
+        console.log(`\nProcessing search ${i + 1}/${searchUrls.length}`);
+        const listings = await this.scrapeSearchResults(url, onPageScraped);
+        allListings.push(...listings);
+        
+        // Small delay between searches to be polite
+        if (i < searchUrls.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      } catch (error) {
+        console.error(` Failed to scrape ${url}:`, error.message);
+      }
+    }
+
+    console.log(`\n Total listings scraped: ${allListings.length}`);
+
+    return allListings;
+  }
+
+  /**
    * Take a screenshot for debugging
    */
-
   async screenshot(filename = 'screenshot.png') {
     if (this.page) {
       await this.page.screenshot({ path: filename, fullPage: true });

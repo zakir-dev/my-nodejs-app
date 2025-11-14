@@ -1,23 +1,56 @@
 # HomeExchange.com Scraper
 
-A production-ready headless browser scraper that monitors HomeExchange.com for new listings, authenticates securely, and stores results in Google Sheets. Designed to run on BrowserCloud with 30 minutes polling.
+A production-ready headless browser scraper that monitors HomeExchange.com for new listings, authenticates securely, and stores results in Google Sheets. **Now optimized for cron job execution with search URLs managed in Google Sheets!**
 
-## Features
+## 🎯 Quick Start
 
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure .env file (see Setup Instructions)
+
+# 3. Setup Google Sheets
+node setup-sheets.js
+
+# 4. Test the scraper
+./test-cron.sh
+
+# 5. Set up cron job (see CRON_SETUP.md)
+```
+
+## ✨ Features
+
+✅ **Cron-Based Execution** - Run on schedule, no continuous process needed  
 ✅ **Automated Authentication** - Logs into HomeExchange.com and maintains session  
-✅ **Multiple Search Support** - Configure unlimited search URLs  
+✅ **Multiple Search Support** - Configure unlimited search URLs in Google Sheets  
 ✅ **Smart Deduplication** - Only adds new listings to Google Sheets  
-✅ **BrowserCloud Integration** - Runs on managed cloud browser infrastructure  
-✅ **30 Minutes Polling** - Configurable interval (default: 30 minutes)  
+✅ **BrowserCloud Integration** - Runs on managed cloud browser infrastructure (optional)  
+✅ **PHP Cron Wrapper** - Easy integration with server cron jobs  
+✅ **Web Trigger Support** - Can also be triggered via HTTP request  
 ✅ **Error Recovery** - Automatic retries and screenshot debugging  
 ✅ **Clean Code** - Well-commented and maintainable
 
-## Prerequisites
+## 🆕 What's New (Cron Mode)
+
+This scraper has been refactored for **cron-based execution**:
+
+- ✅ **No polling interval** - Runs once when triggered
+- ✅ **Search URLs in Google Sheets** - Manage URLs in "Searches" tab
+- ✅ **PHP wrapper included** - Easy cron job integration
+- ✅ **Web trigger available** - HTTP endpoint with API key auth
+- ✅ **Better resource usage** - Only runs when scheduled
+
+📖 **See [CRON_IMPLEMENTATION.md](CRON_IMPLEMENTATION.md) for full details**  
+📖 **See [QUICK_REFERENCE.md](QUICK_REFERENCE.md) for commands**
+
+## 📋 Prerequisites
 
 1. **Node.js** - [Download here](https://nodejs.org/en/download)
-2. **BrowserCloud Account** - [Sign up here](https://www.browsercloud.io/)
-3. **Google Cloud Service Account** - For Google Sheets API access
-4. **HomeExchange Account** - Active subscription required
+2. **PHP** (optional) - For cron wrapper (usually pre-installed on servers)
+3. **BrowserCloud Account** (optional) - [Sign up here](https://www.browsercloud.io/) - Falls back to local browser if not configured
+4. **Google Cloud Service Account** - For Google Sheets API access
+5. **HomeExchange Account** - Active subscription required
 
 ---
 
@@ -84,7 +117,7 @@ npm install
 
 ### 5. Configure Environment Variables
 
-Create a `.env` file (copy from `.env.example`):
+Create a `.env` file:
 
 ```bash
 cp .env.example .env
@@ -94,11 +127,12 @@ Edit `.env` with your credentials:
 
 ```env
 # HomeExchange Credentials
-HOMEEXCHANGE_EMAIL=ronan.gouello@gmail.com
-HOMEEXCHANGE_PASSWORD=fonju3-duWgyc-hornet
+HOMEEXCHANGE_EMAIL=your-email@example.com
+HOMEEXCHANGE_PASSWORD=your-password
 
-# BrowserCloud API Key (from step 3)
+# BrowserCloud API Key (optional - will use local browser if not set)
 BROWSERCLOUD_API_KEY=your_actual_api_key_here
+BROWSERCLOUD_ENDPOINT=wss://chrome-v2.browsercloud.io/?
 
 # Google Sheet ID (from step 4A)
 GOOGLE_SHEET_ID=your_sheet_id_here
@@ -106,63 +140,171 @@ GOOGLE_SHEET_ID=your_sheet_id_here
 # Service Account File Path
 GOOGLE_SERVICE_ACCOUNT_FILE=./service-account.json
 
-# Polling interval in minutes (30 = half-an-hour)
-POLLING_INTERVAL_MINUTES=30
+# Google Sheet Tab Name for listings
+GOOGLE_SHEET_TAB_NAME=Listings
 
-# Search URLs (comma-separated, add as many as you want)
-SEARCH_URLS=https://www.homeexchange.com/search-v2/Kensington%20and%20Chelsea%2C%20England%2C%20United%20Kingdom?bounds=51.47748584851544%2C-0.19881729917190682%2C51.51409284962759%2C-0.15213188922243148&is_private_room=false&bedrooms=2&place_id=false&adults=4&exchange_types=available%2Cguest-wanted&date_ranges=2025-12-19_2025-12-24
-
-# Optional: Headless mode (true/false)
+# Scraper Settings
 HEADLESS=true
-
 TAKE_SCREENSHOTS=false
 ```
 
-#### Adding Multiple Search URLs:
-Separate URLs with commas (no line breaks):
+**Note:** Search URLs are now managed in the "Searches" tab of your Google Sheet, not in `.env`!
 
-```env
-SEARCH_URLS=https://www.homeexchange.com/search-v2/London...,https://www.homeexchange.com/search-v2/Paris...,https://www.homeexchange.com/search-v2/Tokyo...
-```
+### 6. Setup Google Sheets Structure
 
----
+Create the "Searches" tab and add your search URLs:
 
-## Running the Scraper
-
-### Test Run (Single Scrape):
 ```bash
-npm start
+node setup-sheets.js
 ```
 
 This will:
-1. Connect to BrowserCloud (if successful otherwise run locally)
-2. Log into HomeExchange
-3. Scrape all configured searches
-4. Add new listings to Google Sheets
-5. Exit after one cycle
+1. Create/verify the "Searches" tab
+2. Set up the header row
+3. Provide instructions for adding URLs
 
-### Production Run (Continuous):
-The scraper automatically runs in continuous mode by default. Just run:
+Then manually add your search URLs to the "Searches" tab:
 
-```bash
-npm start
+**"Searches" Tab Structure:**
+```
+Row 1: | URL |  (header)
+Row 2: | https://www.homeexchange.com/search-v2/... |
+Row 3: | https://www.homeexchange.com/search-v2/... |
+...
 ```
 
-It will scrape every 30 minutes (or your configured interval) until you stop it with `Ctrl+C`.
+**"Listings" Tab** will be auto-created with:
+```
+| Timestamp | Location | Title | Link |
+```
 
 ---
 
-## Deployment Options
+## 🚀 Running the Scraper
+
+### Method 1: Manual Execution (Testing)
+
+**Interactive test menu:**
+```bash
+./test-cron.sh
+```
+
+**Or run directly:**
+```bash
+# Node.js scraper
+node cron.js
+
+# Via PHP wrapper
+php run-scraper.php
+```
+
+This will:
+1. Read search URLs from "Searches" tab in Google Sheet
+2. Connect to BrowserCloud (or use local browser if not configured)
+3. Log into HomeExchange
+4. Scrape all configured searches
+5. Add new listings to Google Sheets
+6. Exit (no continuous polling)
+
+### Method 2: Cron Job (Recommended for Production)
+
+Set up a cron job to run the scraper on a schedule:
+
+**Every 30 minutes:**
+```bash
+crontab -e
+# Add this line:
+*/30 * * * * php /path/to/run-scraper.php >> /path/to/logs/scraper.log 2>&1
+```
+
+**Other schedules:**
+```bash
+# Every hour
+0 * * * * php /path/to/run-scraper.php >> /path/to/logs/scraper.log 2>&1
+
+# Twice daily (8 AM and 8 PM)
+0 8,20 * * * php /path/to/run-scraper.php >> /path/to/logs/scraper.log 2>&1
+```
+
+📖 **See [CRON_SETUP.md](CRON_SETUP.md) for detailed cron job setup**
+
+### Method 3: Web Trigger (On-Demand)
+
+Trigger the scraper via HTTP request:
+
+```bash
+# Basic (no auth)
+https://yourdomain.com/run-scraper.php
+
+# Secure (with API key)
+https://yourdomain.com/trigger-scraper.php?key=YOUR_SECRET_KEY
+```
+
+1. Upload project to your web server
+2. Edit `trigger-scraper.php` and set a secret key
+3. Access the URL to trigger scraping
+
+📖 **See [CRON_SETUP.md](CRON_SETUP.md) for web trigger setup**
+
+---
+
+## 📊 Monitoring & Logs
+
+### View Logs
+```bash
+# Follow live logs
+tail -f logs/scraper.log
+
+# Last 50 lines
+tail -n 50 logs/scraper.log
+
+# Find errors
+grep -i error logs/scraper.log
+```
+
+### Check Cron Status
+```bash
+# List cron jobs
+crontab -l
+
+# View cron execution logs
+grep CRON /var/log/syslog
+```
+
+---
+
+## 📚 Documentation
+
+- **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - Quick command reference
+- **[CRON_SETUP.md](CRON_SETUP.md)** - Detailed cron job setup guide
+- **[CRON_IMPLEMENTATION.md](CRON_IMPLEMENTATION.md)** - Technical implementation details
+- **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Common issues and solutions
+
+---
+
+## 🔧 Legacy Mode (Continuous Polling)
+
+If you prefer the old continuous polling mode instead of cron:
+
+```bash
+node index.js
+```
+
+This runs continuously with polling interval. See the old README sections below for deployment options.
+
+---
+
+## Deployment Options (Legacy)
 
 ### Option 1: Run on Your Local Machine
 ```bash
-npm start
+node index.js
 ```
 Keep the terminal open. Use `screen` or `tmux` to run in background:
 ```bash
 # Using screen
 screen -S scraper
-npm start
+node index.js
 # Press Ctrl+A then D to detach
 # Reattach with: screen -r scraper
 ```
@@ -177,12 +319,6 @@ npm install -g pm2
 pm2 start index.js --name homeexchange-scraper
 pm2 save
 pm2 startup
-```
-
-### Option 3: Use Cron (Scheduled Tasks)
-Instead of continuous running, use cron to run every 30 minutes:
-
-1. Create a wrapper script `run.sh`:
 ```bash
 #!/bin/bash
 cd "path/to/your/projects/folder"
